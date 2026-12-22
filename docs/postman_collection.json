@@ -1,0 +1,146 @@
+{
+  "info": {
+    "name": "VitalPath Health Quiz API",
+    "description": "End-to-end Postman collection covering session creation, step-by-step persistence, progress recovery, server-side health assessment, differentiated subscription access control, and idempotent /pay callback.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "sessionId", "value": "" },
+    { "key": "paidDemoSessionId", "value": "11111111-1111-4111-8111-111111111111" },
+    { "key": "freeDemoSessionId", "value": "22222222-2222-4222-8222-222222222222" }
+  ],
+  "item": [
+    {
+      "name": "0. Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/health"
+      }
+    },
+    {
+      "name": "1. Create Session",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Created session 201', () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('sessionId', json.sessionId);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"flowVersion\":\"v1\"}" },
+        "url": "{{baseUrl}}/api/v1/sessions"
+      }
+    },
+    {
+      "name": "2a. Save Step — gender",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"gender\":\"female\"}" },
+        "url": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/steps/gender"
+      }
+    },
+    {
+      "name": "2b. Save Step — goal",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"goal\":\"lose_weight\"}" },
+        "url": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/steps/goal"
+      }
+    },
+    {
+      "name": "2c. Save Step — body_metrics",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"age\":29,\"heightCm\":166,\"weightKg\":68}"
+        },
+        "url": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/steps/body_metrics"
+      }
+    },
+    {
+      "name": "2d. Save Step — target_weight",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"targetWeightKg\":58}" },
+        "url": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/steps/target_weight"
+      }
+    },
+    {
+      "name": "2e. Save Step — activity_level",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"activityLevel\":\"moderate\"}" },
+        "url": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/steps/activity_level"
+      }
+    },
+    {
+      "name": "3. Recover Session Progress",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/sessions/{{sessionId}}"
+      }
+    },
+    {
+      "name": "4. Submit & Calculate Assessment",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/submit"
+      }
+    },
+    {
+      "name": "5. Get Result (Before Payment — PREVIEW)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/result"
+      }
+    },
+    {
+      "name": "6. Mock Payment Callback (POST /pay — Replayable)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"planCode\": \"monthly_pro\",\n  \"idempotencyKey\": \"postman-demo-{{sessionId}}\"\n}"
+        },
+        "url": "{{baseUrl}}/pay"
+      }
+    },
+    {
+      "name": "7. Get Result (After Payment — FULL)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/result"
+      }
+    },
+    {
+      "name": "Compare — Pre-Seeded FREE Demo Result",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/sessions/{{freeDemoSessionId}}/result"
+      }
+    },
+    {
+      "name": "Compare — Pre-Seeded PAID Demo Result",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/sessions/{{paidDemoSessionId}}/result"
+      }
+    }
+  ]
+}

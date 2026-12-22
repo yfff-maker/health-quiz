@@ -1,0 +1,148 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SessionStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum SubscriptionStatus {
+  FREE
+  ACTIVE
+  EXPIRED
+  CANCELED
+}
+
+enum PaymentStatus {
+  SUCCEEDED
+  FAILED
+}
+
+enum BmiCategory {
+  UNDERWEIGHT
+  NORMAL
+  OVERWEIGHT
+  OBESE
+}
+
+model User {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  subscription  Subscription?
+  quizSessions  QuizSession[]
+  assessments   HealthAssessment[]
+  paymentEvents PaymentEvent[]
+
+  @@map("users")
+}
+
+model Subscription {
+  id                 String             @id @default(uuid()) @db.Uuid
+  userId             String             @unique @map("user_id") @db.Uuid
+  subscriptionStatus SubscriptionStatus @default(FREE) @map("subscription_status")
+  planCode           String?            @map("plan_code") @db.VarChar(64)
+  activatedAt        DateTime?          @map("activated_at") @db.Timestamptz(6)
+  expiresAt          DateTime?          @map("expires_at") @db.Timestamptz(6)
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionStatus, expiresAt])
+  @@map("subscriptions")
+}
+
+model QuizSession {
+  id              String        @id @default(uuid()) @db.Uuid
+  userId          String        @map("user_id") @db.Uuid
+  flowVersion     String        @default("v1") @map("flow_version") @db.VarChar(32)
+  status          SessionStatus @default(IN_PROGRESS)
+  currentStep     String        @default("gender") @map("current_step") @db.VarChar(64)
+  maxReachedStep  Int           @default(0) @map("max_reached_step")
+  assessmentStale Boolean       @default(false) @map("assessment_stale")
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  completedAt     DateTime?     @map("completed_at") @db.Timestamptz(6)
+
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stepResponses QuizStepResponse[]
+  assessment    HealthAssessment?
+  paymentEvents PaymentEvent[]
+
+  @@index([userId, updatedAt])
+  @@map("quiz_sessions")
+}
+
+model QuizStepResponse {
+  id        String   @id @default(uuid()) @db.Uuid
+  sessionId String   @map("session_id") @db.Uuid
+  stepKey   String   @map("step_key") @db.VarChar(64)
+  stepOrder Int      @map("step_order")
+  payload   Json     @db.JsonB
+  revision  Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  session QuizSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, stepKey])
+  @@index([sessionId, stepOrder])
+  @@map("quiz_step_responses")
+}
+
+model HealthAssessment {
+  id                  String      @id @default(uuid()) @db.Uuid
+  sessionId           String      @unique @map("session_id") @db.Uuid
+  userId              String      @map("user_id") @db.Uuid
+  algorithmVersion    String      @default("v1.0") @map("algorithm_version") @db.VarChar(32)
+  inputSnapshot       Json        @map("input_snapshot") @db.JsonB
+  bmi                 Decimal     @db.Decimal(5, 1)
+  bmiCategory         BmiCategory @map("bmi_category")
+  bmr                 Int
+  tdee                Int
+  dailyCalorieTarget  Int         @map("daily_calorie_target")
+  macros              Json        @db.JsonB
+  weeklyRateKg        Decimal     @map("weekly_rate_kg") @db.Decimal(4, 2)
+  estimatedWeeks      Int         @map("estimated_weeks")
+  projectedGoalDate   DateTime    @map("projected_goal_date") @db.Date
+  projectionCurve     Json        @map("projection_curve") @db.JsonB
+  weeklyPlan          Json        @map("weekly_plan") @db.JsonB
+  summaryText         String      @map("summary_text") @db.Text
+  calculatedAt        DateTime    @default(now()) @map("calculated_at") @db.Timestamptz(6)
+  updatedAt           DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  session QuizSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, calculatedAt])
+  @@map("health_assessments")
+}
+
+model PaymentEvent {
+  id             String        @id @default(uuid()) @db.Uuid
+  userId         String        @map("user_id") @db.Uuid
+  sessionId      String        @map("session_id") @db.Uuid
+  idempotencyKey String        @unique @map("idempotency_key") @db.VarChar(128)
+  provider       String        @default("mock_gateway") @db.VarChar(32)
+  planCode       String        @map("plan_code") @db.VarChar(64)
+  amountCents    Int           @map("amount_cents")
+  currency       String        @default("USD") @db.VarChar(8)
+  status         PaymentStatus @default(SUCCEEDED)
+  rawPayload     Json          @map("raw_payload") @db.JsonB
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session QuizSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+  @@index([userId, createdAt])
+  @@map("payment_events")
+}

@@ -1,0 +1,74 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: #faf7f2;
+    color: #16382a;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Smooth coordinated enter/exit transitions with ease-in-out curve */
+@keyframes stepEnterForward {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes stepEnterBackward {
+  0% {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes stepExit {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.985);
+  }
+}
+
+@keyframes staggerReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-step-enter-forward {
+  animation: stepEnterForward 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-step-enter-backward {
+  animation: stepEnterBackward 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-step-exit {
+  animation: stepExit 180ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.animate-stagger-item {
+  animation: staggerReveal 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
