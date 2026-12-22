@@ -1,0 +1,17 @@
+node_modules
+.next
+.git
+.gitignore
+.env
+.env.*
+*.log
+coverage
+.vitest
+tests
+docs
+health-quiz
+_deploy_stage
+Dockerfile
+docker-compose.yml
+README.md
+tsconfig.tsbuildinfo
