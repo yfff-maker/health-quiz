@@ -824,7 +824,7 @@ export function QuizFunnel() {
                     : goal === "gain_muscle" && weightKg
                       ? `Current weight: ${weightKg} kg. Enter a lean target above ${weightKg} kg.`
                       : weightKg
-                        ? `Current weight: ${weightKg} kg. For maintenance, stay within ±3 kg of ${weightKg} kg.`
+                        ? `Current weight: ${weightKg} kg. Enter the healthy target weight you'd like to stabilize around.`
                         : "Enter a realistic target weight between 30 and 300 kg."}
                 </p>
 

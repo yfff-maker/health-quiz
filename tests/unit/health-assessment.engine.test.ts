@@ -134,8 +134,8 @@ describe("HealthAssessmentEngine — Unit & Boundary Tests", () => {
       ).toBe(72);
     });
 
-    it("supports maintenance goal within ±3kg and produces a 4-week stabilization horizon", () => {
-      const result = calculateHealthAssessment(
+    it("supports maintenance goal cleanly without artificial ±3kg restriction", () => {
+      const sameWeight = calculateHealthAssessment(
         {
           gender: "other",
           goal: "maintain",
@@ -148,10 +148,25 @@ describe("HealthAssessmentEngine — Unit & Boundary Tests", () => {
         REF_DATE
       );
 
-      expect(result.weeklyRateKg).toBe(0);
-      expect(result.estimatedWeeks).toBe(4);
-      expect(result.dailyCalorieTarget).toBe(result.tdee);
-      expect(result.projectedGoalDateIso).toBe("2027-01-19");
+      expect(sameWeight.weeklyRateKg).toBe(0);
+      expect(sameWeight.estimatedWeeks).toBe(4);
+      expect(sameWeight.dailyCalorieTarget).toBe(sameWeight.tdee);
+      expect(sameWeight.projectedGoalDateIso).toBe("2027-01-19");
+
+      const mildRecomp = calculateHealthAssessment(
+        {
+          gender: "female",
+          goal: "maintain",
+          age: 30,
+          heightCm: 168,
+          weightKg: 65,
+          targetWeightKg: 60,
+          activityLevel: "moderate",
+        },
+        REF_DATE
+      );
+      expect(mildRecomp.estimatedWeeks).toBeGreaterThanOrEqual(4);
+      expect(mildRecomp.dailyCalorieTarget).toBe(mildRecomp.tdee);
     });
 
     it("accepts exact inclusive boundary values (age 16/100, height 100/250, weight 30/300)", () => {
@@ -244,10 +259,6 @@ describe("HealthAssessmentEngine — Unit & Boundary Tests", () => {
       [
         "gain_muscle with targetWeightKg <= weightKg",
         { ...baseLoseWeightInput, goal: "gain_muscle" as const, weightKg: 65, targetWeightKg: 60 },
-      ],
-      [
-        "maintain with delta exceeding ±3kg",
-        { ...baseLoseWeightInput, goal: "maintain" as const, weightKg: 65, targetWeightKg: 58 },
       ],
       [
         "medically unsafe underweight target BMI (< 16.0)",

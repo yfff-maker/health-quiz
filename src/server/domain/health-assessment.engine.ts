@@ -82,7 +82,6 @@ const MIN_SAFE_TARGET_BMI = 16.0;
 const MAX_SAFE_TARGET_BMI = 40.0;
 const MAX_SAFE_CHANGE_RATIO = 0.45;
 const MIN_MEANINGFUL_DELTA_KG = 0.5;
-const MAX_MAINTAIN_DELTA_KG = 3.0;
 
 function round1(n: number): number {
   return Math.round(n * 10) / 10;
@@ -236,15 +235,6 @@ export function validateAssessmentInput(input: AssessmentInput): void {
         422,
         "UNREALISTIC_GOAL",
         "Single-stage weight-gain target exceeds 45% of current body weight. Please set an achievable milestone first."
-      );
-    }
-  } else if (input.goal === "maintain") {
-    if (absDeltaKg > MAX_MAINTAIN_DELTA_KG) {
-      throw new AppError(
-        422,
-        "UNREALISTIC_GOAL",
-        `For a maintenance goal, targetWeightKg must be within ±${MAX_MAINTAIN_DELTA_KG} kg of current weightKg.`,
-        { weightKg: input.weightKg, targetWeightKg: input.targetWeightKg }
       );
     }
   }
