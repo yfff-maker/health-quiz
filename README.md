@@ -12,20 +12,20 @@ Inspired by the **BetterMe Quiz Funnel** (`?flow=2117`), redesigned with server-
 
 ## 1. Reviewer Quickstart & Pre-Seeded Comparison Sessions
 
-> **Live Demo URL**: _(Replace with your Tencent Cloud public URL after deployment, e.g. `http://<YOUR_TENCENT_CLOUD_IP>:3000`)_
+> **Live Demo URL**: [https://8df0bebf8b7145789cbe16a4125b6588.codebuddy.cloudstudio.run](https://8df0bebf8b7145789cbe16a4125b6588.codebuddy.cloudstudio.run)
 
 Two deterministic sessions with **identical body metrics** (`female`, `lose_weight`, `29y`, `166cm`, `68kg → 58kg`, `moderate`) are automatically seeded on startup so reviewers can immediately compare non-member vs. member responses:
 
 | Role | `sessionId` | Result Page | API Endpoint |
 |---|---|---|---|
-| **Paid Member (`ACTIVE`)** | `11111111-1111-4111-8111-111111111111` | `/result/11111111-1111-4111-8111-111111111111` | `GET /api/v1/sessions/11111111-1111-4111-8111-111111111111/result` |
-| **Free Preview (`FREE`)** | `22222222-2222-4222-8222-222222222222` | `/result/22222222-2222-4222-8222-222222222222` | `GET /api/v1/sessions/22222222-2222-4222-8222-222222222222/result` |
+| **Paid Member (`ACTIVE`)** | `11111111-1111-4111-8111-111111111111` | [Paid Result Page](https://8df0bebf8b7145789cbe16a4125b6588.codebuddy.cloudstudio.run/result/11111111-1111-4111-8111-111111111111) | `GET /api/v1/sessions/11111111-1111-4111-8111-111111111111/result` |
+| **Free Preview (`FREE`)** | `22222222-2222-4222-8222-222222222222` | [Free Preview Page](https://8df0bebf8b7145789cbe16a4125b6588.codebuddy.cloudstudio.run/result/22222222-2222-4222-8222-222222222222) | `GET /api/v1/sessions/22222222-2222-4222-8222-222222222222/result` |
 
 ### Replayable `POST /pay` Callback (cURL)
 
 ```bash
-# Replace BASE_URL with http://localhost:3000 or your public Tencent Cloud URL
-BASE_URL="http://localhost:3000"
+# Public live demo URL (or replace with http://localhost:3000 for local testing)
+BASE_URL="https://8df0bebf8b7145789cbe16a4125b6588.codebuddy.cloudstudio.run"
 SESSION_ID="22222222-2222-4222-8222-222222222222"
 
 # 1. Inspect non-member masked response (no projectionCurve / dailyCalorieTarget / macros / projectedGoalDate)

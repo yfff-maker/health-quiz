@@ -22,3 +22,5 @@ coverage/
 .DS_Store
 *.log
 npm-debug.log*
+.codebuddy/
+_deploy_stage/
