@@ -235,7 +235,7 @@ npm run dev
 ### Tencent Cloud One-Command Deployment (Docker Compose)
 On a Tencent Cloud CVM / Lighthouse instance with Docker installed:
 ```bash
-git clone <YOUR_GITHUB_REPO_URL>
+git clone https://github.com/yfff-maker/health-quiz.git
 cd health-quiz
 
 # HTTP public IP demo (default COOKIE_SECURE=false so browser cookie recovery works over HTTP)
@@ -275,9 +275,9 @@ GitHub Actions CI (`.github/workflows/ci.yml`) spins up a real `postgres:16-alpi
 ## 8. AI Collaboration & Engineering Reflection (AI 使用复盘)
 
 ### How AI Was Used Across the Lifecycle
-1. **Competitive Reverse-Engineering → Contract-First Design**: Instead of blindly prompting "build a quiz backend," I first walked through BetterMe's entire 48-step funnel and captured its actual Network payloads, distilled the data flow into a strict 6-table Prisma schema + Zod contract, and recorded all invariants in `.github/copilot-instructions.md` so every subsequent AI generation obeyed the same architecture.
-2. **Type-Driven Code Generation**: Defined Zod schemas and Prisma models first as the Single Source of Truth, then collaborated with AI to scaffold thin Next.js Route Handlers, deterministic seed fixtures, and structured error handling.
-3. **Adversarial Test Matrix Generation**: Used AI to systematically enumerate pathological inputs (`NaN`, `Infinity`, SQLi UUIDs, mass-assignment keys, out-of-order steps, 10-way concurrent writes, expired subscriptions) and translate them directly into Vitest assertions.
+1. **Competitive Reverse-Engineering → Database Modeling**: Instead of blindly prompting "build a quiz backend," I first walked through BetterMe's entire 48-step funnel and captured its actual Network payloads, distilled the data flow into a strict 6-table Prisma schema + Zod contract, and recorded all invariants in `.github/copilot-instructions.md` so every subsequent AI generation obeyed the same architecture.
+2. **Mock / Seed Data & Type-Driven Complex Logic**: Defined Zod schemas and Prisma models first as the Single Source of Truth, then collaborated with AI to implement the deterministic `HealthAssessmentEngine` (Mifflin-St Jeor BMR/TDEE, calorie safety floors, weekly weight trajectory), thin Next.js Route Handlers, and idempotent mock/seed data fixtures (`prisma/seed.ts` pre-seeding identical-metric Paid vs. Free comparison sessions and `docs/postman_collection.json`).
+3. **Adversarial Test Matrix & Boundary Generation**: Used AI to systematically enumerate pathological inputs (`NaN`, `Infinity`, SQLi UUIDs, mass-assignment keys, out-of-order steps, 10-way concurrent writes, expired subscriptions) and translate them directly into Vitest assertions.
 
 ### Concrete AI Proposals I Reviewed & Rejected (and Why)
 
