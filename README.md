@@ -275,23 +275,19 @@ GitHub Actions CI (`.github/workflows/ci.yml`) spins up a real `postgres:16-alpi
 ## 8. AI Collaboration & Engineering Reflection (AI 使用复盘)
 
 ### How AI Was Used Across the Lifecycle
-1. **Competitive Reverse-Engineering → Database Modeling**: Instead of blindly prompting "build a quiz backend," I first walked through BetterMe's entire 48-step funnel and captured its actual Network payloads, distilled the data flow into a strict 6-table Prisma schema + Zod contract, and recorded all invariants in `.github/copilot-instructions.md` so every subsequent AI generation obeyed the same architecture.
-2. **Mock / Seed Data & Type-Driven Complex Logic**: Defined Zod schemas and Prisma models first as the Single Source of Truth, then collaborated with AI to implement the deterministic `HealthAssessmentEngine` (Mifflin-St Jeor BMR/TDEE, calorie safety floors, weekly weight trajectory), thin Next.js Route Handlers, and idempotent mock/seed data fixtures (`prisma/seed.ts` pre-seeding identical-metric Paid vs. Free comparison sessions and `docs/postman_collection.json`).
-3. **Adversarial Test Matrix & Boundary Generation**: Used AI to systematically enumerate pathological inputs (`NaN`, `Infinity`, SQLi UUIDs, mass-assignment keys, out-of-order steps, 10-way concurrent writes, expired subscriptions) and translate them directly into Vitest assertions.
+1. **Database Modeling (Reverse-Engineering First)**: Instead of asking AI to immediately generate a backend, I had it walk through all 48 steps of BetterMe's live funnel and inspect the real Network requests to separate what BetterMe caches locally from what our backend must persist. I finalized the 6-table Prisma schema first and documented the project rules in `.github/copilot-instructions.md` so all subsequent generated code stayed consistent.
+2. **Mock / Seed Comparison Data**: Used AI to generate an idempotent seed script (`prisma/seed.ts`) and Postman collection (`docs/postman_collection.json`) that pre-populate two identical-metric demo accounts (one `FREE`, one `ACTIVE`) on every startup for instant before/after payment comparison.
+3. **Core Business Logic**: Agreed on strict Zod request/response schemas first, then collaborated with AI piece by piece on the Mifflin-St Jeor calculation engine, calorie safety floors, concurrency-safe step saving, and stale-assessment recalculation when answers are edited after submission.
+4. **Test Cases & Edge-Case Discovery**: Explicitly guided AI beyond happy-path tests to cover negative/out-of-range inputs, invalid UUIDs, extra-field tampering, 10-way concurrent writes to the same step, repeated `/pay` callbacks, expired subscriptions, and zero-leakage checks against a real PostgreSQL 16 database (42 tests total).
 
-### Concrete AI Proposals I Reviewed & Rejected (and Why)
+### Two Real AI Proposals I Reviewed & Rejected (and Why)
 
-1. **Rejected: Prisma `.upsert()` / Read-Modify-Write JSON Column for Step Saving**
-   - *AI's initial instinct*: Store all quiz answers in a single JSON column on `quiz_sessions` (read → merge in JS → write back), or use Prisma's `.upsert()` which executes `SELECT` then `INSERT/UPDATE`.
-   - *Why I rejected it*: Under simultaneous requests (e.g. rapid clicks or weak-network retries), read-modify-write suffers classic **Lost Updates**, and Prisma's `.upsert()` throws `P2002` unique-constraint race errors when two first-time inserts hit the same `(session_id, step_key)` simultaneously.
-   - *Final solution*: Normalized `quiz_step_responses` with `UNIQUE(session_id, step_key)` and raw PostgreSQL `INSERT ... ON CONFLICT DO UPDATE` + `GREATEST(max_reached_step, ...)`, verified by a real 10-way `Promise.all` PostgreSQL concurrency test.
+1. **Rejected: Stopping Halfway Through Competitor Research & Omitting the `users` Table / Persistent Cookie Recovery**
+   - *AI's initial proposal*: After checking only the first few screens of BetterMe, AI proposed a 5-table draft centered on `quiz_sessions` (with no standalone `users` table, tying subscriptions directly to a single form session) and relied mainly on `sessionId` in the URL for progress recovery.
+   - *Why I rejected it*: I pushed AI to finish all 48 steps and capture the complete data flow. That showed BetterMe relies heavily on browser `localStorage` until the end (which we must NOT copy because this challenge tests true backend step persistence), and that subscriptions belong to a user rather than one form attempt. Furthermore, if a user closes the browser and reopens `/` directly, there is no `sessionId` in the URL.
+   - *Final solution*: Upgraded to a clean 6-table schema with a dedicated `users` table, avoided `localStorage` for quiz answers completely, persisted every step as its own database row, and issued a 30-day `HttpOnly` cookie so closing and reopening `/` seamlessly restores server-side progress.
 
-2. **Rejected: Returning `null` for Locked Fields / Masking Only in the Frontend**
-   - *AI's initial instinct*: Return the full `assessment` object with `projectionCurve: null` for free users, or blur the chart on the frontend.
-   - *Why I rejected it*: Returning `null` leaks internal schema structure and risks accidental data exposure if a field is missed; client-side blur fails security review immediately in DevTools Network tab.
-   - *Final solution*: A whitelist-only `serializeAssessmentResult()` function that builds a physically separate `PreviewResultDto`, paired with an automated recursive key-walk test asserting none of the 8 protected keys exist anywhere in the non-member JSON.
-
-3. **Rejected: `new Date()` Inside the Assessment Engine & Hardcoded `Secure: true` Cookies**
-   - *Why I rejected them*:
-     - Calling `new Date()` directly inside `calculateHealthAssessment()` makes goal-date unit tests flaky across timezones and calendar rollovers → refactored to explicit `referenceDate: Date` dependency injection.
-     - Hardcoding `Cookie: Secure` breaks session recovery when demonstrating on a Tencent Cloud public IP over plain `http://` → made `Secure` environment/protocol-aware via `COOKIE_SECURE`.
+2. **Rejected: An Over-Engineered `±3 kg` Hard Limit on the "Maintain Weight" Goal**
+   - *AI's initial proposal*: When writing the assessment validator, AI invented an extra rule not requested by the spec—blocking submission with an error whenever a user chose "maintain weight" with a target more than `±3 kg` from their current weight.
+   - *Why I rejected it*: While testing the live deployed site end-to-end as a real user, I chose "maintain weight" with a mild recomposition target and got blocked on the final step. Re-checking the specification confirmed we should block truly invalid/unsafe inputs (negative/out-of-bounds metrics, unsafe target BMI, or contradictory lose/gain direction), not frustrate normal users right before the result page.
+   - *Final solution*: Removed the arbitrary `±3 kg` restriction, kept clinically meaningful safety guardrails, updated the copy and unit tests, and re-verified the live funnel end-to-end.
