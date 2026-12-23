@@ -5,7 +5,7 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "https://8df0bebf8b7145789cbe16a4125b6588.codebuddy.cloudstudio.run" },
+    { "key": "baseUrl", "value": "http://150.158.18.243" },
     { "key": "sessionId", "value": "" },
     { "key": "paidDemoSessionId", "value": "11111111-1111-4111-8111-111111111111" },
     { "key": "freeDemoSessionId", "value": "22222222-2222-4222-8222-222222222222" }
